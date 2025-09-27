@@ -7,7 +7,10 @@ import os
 from config import DATABASE_CONFIG
 import re
 
-app = Flask(__name__)
+project_root = os.path.dirname(os.path.abspath(__file__))
+template_folder = os.path.join(project_root, 'templates')
+
+app = Flask(__name__, template_folder=template_folder)
 app.config.from_pyfile('config.py')
 
 # Construct the absolute path to the Models directory
@@ -146,6 +149,9 @@ def detect_and_log_request():
 
 @app.before_request
 def before_request():
+    if request.endpoint in ['dashboard', 'logout', 'static']:
+        return
+    
     if request.method in ['POST', 'GET']:
         detect_and_log_request()
 
@@ -219,7 +225,7 @@ def dashboard():
     else:
         logged_in = False
         logs = []
-    return render_template('dashboard.html', logged_in=logged_in, logs=logs)
+    return render_template('index.html', logged_in=logged_in, logs=logs)
 
 
 @app.route('/check_query', methods=['POST'])
@@ -246,6 +252,9 @@ def get_logs():
     else:
         return jsonify({'error': 'Nieautoryzowany dostep'}), 401
 
+@app.route('/test')
+def test_page():
+    return render_template('test.html', now=datetime.now())
 
 if __name__ == '__main__':
     app.run(debug=True)
