@@ -30,12 +30,6 @@ except FileNotFoundError:
     model = joblib.load(model_path)
     vectorizer = joblib.load(vectorizer_path)
 
-# # Load the model and the fitted vectorizer
-# model = joblib.load(
-#     r'C:\Users\Jagoda\Desktop\bezpieczenstwo-piatek\Models\sql_injection_model.pkl')
-# vectorizer = joblib.load(
-#     r'C:\Users\Jagoda\Desktop\bezpieczenstwo-piatek\Models\vectorizer.pkl')
-
 conn = psycopg2.connect(**DATABASE_CONFIG)
 cursor = conn.cursor()
 
