@@ -125,7 +125,7 @@ def log_attempt(query, is_sql_injection, injection_type):
     conn.commit()
     # Log to terminal
     print(
-        f"Query: {query}, Wykryto SQL Injection: {is_sql_injection}, Type: {injection_type}")
+        f"Query: {query}, SQL Injection Detected: {is_sql_injection}, Type: {injection_type}")
 
 
 def detect_and_log_request():
@@ -133,12 +133,12 @@ def detect_and_log_request():
         if is_sql_injection(value):
             injection_type = classify_sql_injection(value)
             log_attempt(value, True, injection_type)
-            abort(400, description=f"Wykryto SQL Injection: {injection_type}")
+            abort(400, description=f"SQL Injection Detected: {injection_type}")
     for key, value in request.args.items():
         if is_sql_injection(value):
             injection_type = classify_sql_injection(value)
             log_attempt(value, True, injection_type)
-            abort(400, description=f"Wykryto SQL Injection: {injection_type}")
+            abort(400, description=f"SQL Injection Detected: {injection_type}")
 
 
 @app.before_request
@@ -168,15 +168,15 @@ def register():
                 INSERT INTO users (username, password) VALUES (%s, %s)
                 ''', (username, hashed_password))
                 conn.commit()
-                flash('Zarejestrowano pomyślnie.', 'success')
+                flash('Registered successfully.', 'success')
                 return redirect(url_for('login'))
             except psycopg2.IntegrityError as e:
                 conn.rollback()
                 if 'unique constraint' in str(e):
-                    flash('Użytownik już istnieje.', 'danger')
+                    flash('User already exists.', 'danger')
                 else:
                     flash(
-                        'Wystąpił problem przy rejestracji, spróbuj później.', 'danger')
+                        'There was a problem registering, please try again later.', 'danger')
 
     return render_template('register.html', sql_injection_detected=sql_injection_detected)
 
@@ -194,10 +194,10 @@ def login():
 
         if user and check_password_hash(user[2], password):
             session['username'] = username
-            flash('Zalogowano pomyślnie!', 'success')
+            flash('You have logged in successfully!', 'success')
             return redirect(url_for('dashboard'))
         else:
-            flash('Nieprawidłowy login lub hasło!', 'danger')
+            flash('Incorrect login or password!', 'danger')
             return redirect(url_for('login'))
 
     return render_template('login.html')
@@ -206,7 +206,7 @@ def login():
 @app.route('/logout')
 def logout():
     session.pop('username', None)
-    flash('Poprawnie wylogowano.', 'info')
+    flash('You have been successfully logged out.', 'info')
     return redirect(url_for('login'))
 
 
@@ -232,9 +232,9 @@ def check_query():
     log_attempt(query, is_injection, injection_type)
 
     if is_injection:
-        return jsonify({'error': f'Wykryto atak typu SQL Injection: {injection_type}'}), 400
+        return jsonify({'error': f'SQL Injection attack detected: {injection_type}'}), 400
 
-    return jsonify({'is_sql_injection': "Zapytanie bezpieczne"})
+    return jsonify({'is_sql_injection': "Secure query"})
 
 
 @app.route('/logs', methods=['GET'])
@@ -244,7 +244,7 @@ def get_logs():
         logs = cursor.fetchall()
         return jsonify(logs)
     else:
-        return jsonify({'error': 'Nieautoryzowany dostep'}), 401
+        return jsonify({'error': 'Unauthorized access'}), 401
 
 @app.route('/test')
 def test_page():
