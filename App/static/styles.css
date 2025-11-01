@@ -1,3 +1,4 @@
+/* General Body Styles */
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     background-color: #f4f7f6;
@@ -140,27 +141,57 @@ nav h1 {
     color: #2c3e50;
 }
 
-table {
+.logs-section table {
     width: 100%;
     border-collapse: collapse;
     margin-top: 20px;
+    table-layout: fixed; /* Prevent columns from resizing based on content */
 }
 
-th, td {
-    padding: 12px;
+.logs-section th,
+.logs-section td {
+    padding: 12px 15px;
     text-align: left;
     border-bottom: 1px solid #ddd;
-    word-break: break-all;
 }
 
-thead th {
+.logs-section thead th {
     background-color: #ecf0f1;
     color: #34495e;
 }
 
-tbody tr:hover {
+.logs-section tbody tr:hover {
     background-color: #f9f9f9;
 }
+
+/* Column-specific styles */
+.logs-section th:nth-child(1), .logs-section td:nth-child(1) { /* ID Column */
+    width: 8%;
+    white-space: nowrap;
+}
+.logs-section th:nth-child(2), .logs-section td:nth-child(2) { /* Timestamp Column */
+    width: 22%;
+    white-space: nowrap;
+}
+.logs-section th:nth-child(3), .logs-section td:nth-child(3) { /* Query Column */
+    width: 45%;
+    word-break: break-word; /* Allow long queries to wrap */
+}
+.logs-section th:nth-child(4), .logs-section td:nth-child(4) { /* SQLi? Column */
+    width: 10%;
+}
+.logs-section th:nth-child(5), .logs-section td:nth-child(5) { /* Type Column */
+    width: 15%;
+    word-break: break-word;
+}
+
+.log-timestamp {
+    color: #555;
+    font-size: 0.9em;
+    white-space: nowrap; /* Ensures the formatted date does not wrap */
+}
+
+
 
 /* Login/Register Forms */
 .form-container {

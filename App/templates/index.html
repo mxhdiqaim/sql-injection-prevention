@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <title>SQL Injection Detector</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/date-fns/4.1.0/cdn.min.js" integrity="sha512-bz58Sg3BAWMEMPTH0B8+pK/+5Qfqq6b2Ho2G4ld12x4fiUVqpY8jSbN/73qpBQYFLU4QnKVL5knUm4uqcJGLVw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
 <nav>
@@ -61,7 +62,8 @@
       {% for log in logs %}
       <tr>
         <td>{{ log[0] }}</td>
-        <td>{{ log[1] }}</td>
+        <!-- Add a class to the timestamp cell for easy selection -->
+        <td class="log-timestamp">{{ log[1] }}</td>
         <td>{{ log[2] }}</td>
         <td>{{ log[3] }}</td>
         <td>{{ log[4] }}</td>
@@ -79,9 +81,9 @@
 </div>
 
 <script>
-  // Ensure this script runs only when the validator form is on the page
+  // Script for the query validator form
   if (document.getElementById('query-form')) {
-    document.getElementById('query-form').addEventListener('submit', (event) => {
+    document.getElementById('query-form').addEventListener('submit', function(event) {
       event.preventDefault();
 
       const query = document.getElementById('query-input').value;
@@ -89,9 +91,7 @@
 
       fetch('/validate', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: query })
       })
               .then(response => response.json())
@@ -103,172 +103,31 @@
                             <p><strong>Type:</strong> ${data.type}</p>
                         </div>
                     `;
-                // Reload the log table if you want it to update live
-                location.reload();
+                // To see new logs immediately, you could dynamically add a row
+                // or simply reload the page. For now, we'll keep it simple.
+                // location.reload();
               })
               .catch(error => {
                 console.error('Error:', error);
-                resultContainer.innerHTML = `<div class="result-box result-unsafe"><p>An error occurred while validating the query.</p></div>`;
+                resultContainer.innerHTML = `<div class="result-box result-unsafe"><p>An error occurred.</p></div>`;
               });
     });
   }
+
+  // Script to format timestamps using date-fns
+  document.addEventListener('DOMContentLoaded', function() {
+    // The dateFns object is available globally from the CDN script
+    const { parseISO, format } = dateFns;
+
+    const timestampCells = document.querySelectorAll('.log-timestamp');
+    timestampCells.forEach(cell => {
+      const rawDate = cell.textContent.trim();
+      // The default timestamp format from Python's datetime is ISO 8601 compatible
+      const parsedDate = parseISO(rawDate);
+      // Format the date into a more readable string
+      cell.textContent = format(parsedDate, 'MMMM d, yyyy, h:mm a');
+    });
+  });
 </script>
 </body>
 </html>
-
-
-<!--<!DOCTYPE html>-->
-<!--<html lang="en">-->
-<!--  <head>-->
-<!--    <meta charset="UTF-8" />-->
-<!--    <meta name="viewport" content="width=device-width, initial-scale=1.0" />-->
-<!--    <title>Dashboard</title>-->
-<!--    <style>-->
-<!--      body {-->
-<!--        font-family: Arial, sans-serif;-->
-<!--        margin: 0;-->
-<!--        padding: 0;-->
-<!--        box-sizing: border-box;-->
-<!--        background-color: #f5f5f5;-->
-<!--        color: #333;-->
-<!--      }-->
-
-<!--      .container {-->
-<!--        max-width: 1000px;-->
-<!--        margin: 50px auto;-->
-<!--        padding: 20px;-->
-<!--        background-color: #fff;-->
-<!--        border-radius: 10px;-->
-<!--        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);-->
-<!--      }-->
-
-<!--      h1 {-->
-<!--        text-align: center;-->
-<!--        margin-bottom: 20px;-->
-<!--      }-->
-
-<!--      p {-->
-<!--        text-align: center;-->
-<!--      }-->
-
-<!--      a {-->
-<!--        color: #830e21;-->
-<!--        text-decoration: none;-->
-<!--      }-->
-
-<!--      table {-->
-<!--        width: 100%;-->
-<!--        border-collapse: collapse;-->
-<!--        margin-bottom: 20px;-->
-<!--      }-->
-
-<!--      th,-->
-<!--      td {-->
-<!--        padding: 8px;-->
-<!--        text-align: left;-->
-<!--        border-bottom: 1px solid #ddd;-->
-<!--      }-->
-
-<!--      th {-->
-<!--        background-color: #f2f2f2;-->
-<!--      }-->
-<!--    </style>-->
-<!--  </head>-->
-<!--  <body>-->
-<!--    <div class="container">-->
-<!--      <h1>Home Page</h1>-->
-
-<!--      {% if logged_in %}-->
-<!--      <p>You are logged in. <a href="{{ url_for('logout') }}">Log out</a></p>-->
-
-<!--      <h2>Logs:</h2>-->
-<!--      <table id="logsTable">-->
-<!--        <thead>-->
-<!--          <tr>-->
-<!--            <th><a href="#" onclick="sortTable(0)">Date</a></th>-->
-<!--            <th>Query</th>-->
-<!--            <th><a href="#" onclick="sortTable(2)">Attack Detected</a></th>-->
-<!--          </tr>-->
-<!--        </thead>-->
-<!--        <tbody>-->
-<!--          {% for log in logs %}-->
-<!--          <tr>-->
-<!--            <td>{{ log[1].strftime("%Y-%m-%d %H:%M:%S") }}</td>-->
-<!--            <td>{{ log[2] }}</td>-->
-<!--            <td>{{ "Yes" if log[3] else "No" }}</td>-->
-<!--          </tr>-->
-<!--          {% endfor %}-->
-<!--        </tbody>-->
-<!--      </table>-->
-
-<!--      {% else %}-->
-<!--      <p>You are not logged in. <a href="{{ url_for('login') }}">Log in</a></p>-->
-<!--      {% endif %}-->
-<!--    </div>-->
-
-<!--    <script>-->
-<!--      function sortTable(n) {-->
-<!--        var table,-->
-<!--          rows,-->
-<!--          switching,-->
-<!--          i,-->
-<!--          x,-->
-<!--          y,-->
-<!--          shouldSwitch,-->
-<!--          dir,-->
-<!--          switchcount = 0;-->
-
-<!--        table = document.getElementById("logsTable");-->
-
-<!--        switching = true;-->
-
-<!--        dir = "asc";-->
-
-<!--        while (switching) {-->
-<!--          switching = false;-->
-<!--          rows = table.rows;-->
-<!--          for (i = 1; i < rows.length - 1; i++) {-->
-<!--            shouldSwitch = false;-->
-<!--            x = rows[i].getElementsByTagName("td")[n];-->
-<!--            y = rows[i + 1].getElementsByTagName("td")[n];-->
-<!--            if (dir == "asc") {-->
-<!--              if (n == 0) {-->
-<!--                if (new Date(x.innerHTML) > new Date(y.innerHTML)) {-->
-<!--                  shouldSwitch = true;-->
-<!--                  break;-->
-<!--                }-->
-<!--              } else if (n == 2) {-->
-<!--                if (x.innerHTML.toLowerCase() < y.innerHTML.toLowerCase()) {-->
-<!--                  shouldSwitch = true;-->
-<!--                  break;-->
-<!--                }-->
-<!--              }-->
-<!--            } else if (dir == "desc") {-->
-<!--              if (n == 0) {-->
-<!--                if (new Date(x.innerHTML) < new Date(y.innerHTML)) {-->
-<!--                  shouldSwitch = true;-->
-<!--                  break;-->
-<!--                }-->
-<!--              } else if (n == 2) {-->
-<!--                if (x.innerHTML.toLowerCase() > y.innerHTML.toLowerCase()) {-->
-<!--                  shouldSwitch = true;-->
-<!--                  break;-->
-<!--                }-->
-<!--              }-->
-<!--            }-->
-<!--          }-->
-<!--          if (shouldSwitch) {-->
-<!--            rows[i].parentNode.insertBefore(rows[i + 1], rows[i]);-->
-<!--            switching = true;-->
-<!--            switchcount++;-->
-<!--          } else {-->
-<!--            if (switchcount == 0 && dir == "asc") {-->
-<!--              dir = "desc";-->
-<!--              switching = true;-->
-<!--            }-->
-<!--          }-->
-<!--        }-->
-<!--      }-->
-<!--    </script>-->
-<!--  </body>-->
-<!--</html>-->
