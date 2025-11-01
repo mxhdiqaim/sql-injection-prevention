@@ -208,7 +208,7 @@ def logout():
 def dashboard():
     if 'username' in session:
         logged_in = True
-        cursor.execute('SELECT * FROM logs')
+        cursor.execute('SELECT * FROM logs ORDER BY timestamp DESC')
         logs = cursor.fetchall()
     else:
         logged_in = False
