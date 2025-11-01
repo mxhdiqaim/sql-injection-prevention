@@ -23,7 +23,9 @@ MarkupSafe==3.0.2
 multidict==6.6.4
 numpy==1.22.4
 packaging==25.0
+pandas==1.4.2
 Pillow==9.1.1
+psycopg2-binary==2.9.3
 propcache==0.3.2
 pycodestyle==2.10.0
 pycryptodome==3.23.0
