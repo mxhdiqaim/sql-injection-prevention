@@ -251,4 +251,4 @@ def test_page():
     return render_template('test.html', now=datetime.now())
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=True, port=5001)
