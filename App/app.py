@@ -1,4 +1,5 @@
 from flask import Flask, request, jsonify, render_template, redirect, url_for, flash, session, abort
+from flask_cors import CORS
 import joblib
 import psycopg2
 from datetime import datetime
@@ -11,6 +12,7 @@ project_root = os.path.dirname(os.path.abspath(__file__))
 template_folder = os.path.join(project_root, 'templates')
 
 app = Flask(__name__, template_folder=template_folder)
+CORS(app)  # Apply CORS to the app
 app.config.from_pyfile('config.py')
 
 # Construct the absolute path to the Models directory
@@ -54,6 +56,8 @@ conn.commit()
 
 
 def is_sql_injection(query):
+    if not query or not query.strip():
+        return False
     query_tfidf = vectorizer.transform([query])
     prediction = model.predict(query_tfidf)[0]
     return bool(prediction)
@@ -61,41 +65,31 @@ def is_sql_injection(query):
 
 def classify_sql_injection(query):
     union_based_patterns = [
-        r"(?i)\bUNION\b\s+\bSELECT\b",  # UNION SELECT pattern
+        r"(?i)\bUNION\b\s+\bSELECT\b",
     ]
 
     boolean_based_patterns = [
-        # AND condition with string comparison
         r"(?i)\bAND\b\s*'[^']*'='[^']*'\s*(?:--|#)?",
-        # OR condition with string comparison
         r"(?i)\bOR\b\s*'[^']*'='[^']*'\s*(?:--|#)?",
-        # AND condition with integer comparison
         r"(?i)\bAND\b\s*\d+\s*=\s*\d+\s*(?:--|#)?",
-        # OR condition with integer comparison
         r"(?i)\bOR\b\s*\d+\s*=\s*\d+\s*(?:--|#)?",
     ]
 
     time_based_patterns = [
-        r"(?i)\bSLEEP\(\d+\)",           # SLEEP function
-        r"(?i)\bpg_sleep\(\d+\)",        # pg_sleep function
+        r"(?i)\bSLEEP\(\d+\)",
+        r"(?i)\bpg_sleep\(\d+\)",
     ]
 
     out_of_band_patterns = [
-        # INTO OUTFILE pattern
-        r"(?i)\b(SELECT|UPDATE|DELETE|INSERT)\b\s+\w+\s+(?i)INTO\b\s+(?i)OUTFILE\b",
-        # INTO DUMPFILE pattern
-        r"(?i)\b(SELECT|UPDATE|DELETE|INSERT)\b\s+\w+\s+(?i)INTO\b\s+(?i)DUMPFILE\b",
-        r"(?i)\b(?:SELECT|UPDATE|DELETE|INSERT)\b\s+(?:[\w.]+|\*)\s+(?i)INTO(?:\s+OUTFILE\s+|\s+DUMPFILE\s+|[^)]*?\b(?:T\d{2,}|W\d{2,}))",
-        r"(?i)\b(?:SELECT|UPDATE|DELETE|INSERT)\b\s+(?:[\w.]+|\*)\s+(?i)INTO(?:\s+DUMPFILE\s+|\s+OUTFILE\s+|[^)]*?\b(?:T\d{2,}|W\d{2,}))",
-        r"(?i)\b(?:SELECT|UPDATE|DELETE|INSERT)\b\s+(?:[\w.]+|\*)\s+(?i)INTO(?:\s+DUMPFILE\s+|\s+OUTFILE\s+|[^)]*?\b(?:T\d{2,}|W\d{2,}))",
+        r"(?i)\b(SELECT|UPDATE|DELETE|INSERT)\b\s+\w+\s+INTO\b\s+OUTFILE\b",
+        r"(?i)\b(SELECT|UPDATE|DELETE|INSERT)\b\s+\w+\s+INTO\b\s+DUMPFILE\b",
+        r"(?i)\b(?:SELECT|UPDATE|DELETE|INSERT)\b\s+(?:[\w.]+|\*)\s+INTO(?:\s+OUTFILE\s+|\s+DUMPFILE\s+|[^)]*?\b(?:T\d{2,}|W\d{2,}))",
     ]
 
     error_based_patterns = [
-        r"(?i)'.*?(?:--|#)",  # Single quote followed by comment
-        r'(?i)".*?(?:--|#)',  # Double quote followed by comment
-        # AND condition with integer comparison
+        r"(?i)'.*?(?:--|#)",
+        r'(?i)".*?(?:--|#)',
         r"(?i)\bAND\b\s*\d+\s*=\s*\d+\s*(?:--|#)?",
-        # OR condition with integer comparison
         r"(?i)\bOR\b\s*\d+\s*=\s*\d+\s*(?:--|#)?",
     ]
 
@@ -119,9 +113,9 @@ def classify_sql_injection(query):
 
 def log_attempt(query, is_sql_injection, injection_type):
     cursor.execute('''
-    INSERT INTO logs (timestamp, query, is_sql_injection, injection_type)
-    VALUES (%s, %s, %s, %s)
-    ''', (datetime.now(), query, is_sql_injection, injection_type))
+                   INSERT INTO logs (timestamp, query, is_sql_injection, injection_type)
+                   VALUES (%s, %s, %s, %s)
+                   ''', (datetime.now(), query, is_sql_injection, injection_type))
     conn.commit()
     # Log to terminal
     print(
@@ -143,9 +137,9 @@ def detect_and_log_request():
 
 @app.before_request
 def before_request():
-    if request.endpoint in ['dashboard', 'logout', 'static']:
+    if request.endpoint in ['dashboard', 'logout', 'static', 'validate_query', 'index', 'login', 'register', 'test_page']:
         return
-    
+
     if request.method in ['POST', 'GET']:
         detect_and_log_request()
 
@@ -165,8 +159,8 @@ def register():
                 password, method='pbkdf2:sha256')
             try:
                 cursor.execute('''
-                INSERT INTO users (username, password) VALUES (%s, %s)
-                ''', (username, hashed_password))
+                               INSERT INTO users (username, password) VALUES (%s, %s)
+                               ''', (username, hashed_password))
                 conn.commit()
                 flash('Registered successfully.', 'success')
                 return redirect(url_for('login'))
@@ -188,8 +182,8 @@ def login():
         password = request.form['password']
 
         cursor.execute('''
-        SELECT * FROM users WHERE username = %s
-        ''', (username,))
+                       SELECT * FROM users WHERE username = %s
+                       ''', (username,))
         user = cursor.fetchone()
 
         if user and check_password_hash(user[2], password):
@@ -249,6 +243,36 @@ def get_logs():
 @app.route('/test')
 def test_page():
     return render_template('test.html', now=datetime.now())
+
+@app.route('/validate', methods=['POST'])
+def validate_query():
+    query = request.json.get('query', '')
+    result = {}
+
+    if not query or not query.strip():
+        return jsonify({
+            'safe': True,
+            'message': 'Query is empty.',
+            'type': 'None'
+        })
+
+    # Use both the ML model and regex for detection
+    is_injection_ml = is_sql_injection(query)
+    injection_type_regex = classify_sql_injection(query)
+
+    if is_injection_ml or injection_type_regex != "Unknown":
+        result['safe'] = False
+        result['message'] = 'SQL Injection Detected!'
+        # Prioritise the more specific regex classification
+        result['type'] = injection_type_regex if injection_type_regex != "Unknown" else "Detected by ML Model"
+        log_attempt(query, True, result['type'])
+    else:
+        result['safe'] = True
+        result['message'] = 'SQL Query appears Safe.'
+        result['type'] = 'None'
+        log_attempt(query, False, 'None')
+
+    return jsonify(result)
 
 if __name__ == '__main__':
     app.run(debug=True, port=5001)
