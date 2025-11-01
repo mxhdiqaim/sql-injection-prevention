@@ -8,8 +8,8 @@ import os
 from config import DATABASE_CONFIG
 import re
 
-project_root = os.path.dirname(os.path.abspath(__file__))
-template_folder = os.path.join(project_root, 'templates')
+root_folder = os.path.dirname(os.path.abspath(__file__))
+template_folder = os.path.join(root_folder, 'templates')
 
 app = Flask(__name__, template_folder=template_folder)
 CORS(app)  # Apply CORS to the app
@@ -17,9 +17,9 @@ app.config.from_pyfile('config.py')
 
 # Construct the absolute path to the Models directory
 # This assumes the 'Models' directory is at the project root, one level above the 'App' directory
-project_root = os.path.dirname(os.path.abspath(__file__))
-model_path = os.path.join(project_root, '..', 'Models', 'sql_injection_model.pkl')
-vectorizer_path = os.path.join(project_root, '..', 'Models', 'vectorizer.pkl')
+root_folder = os.path.dirname(os.path.abspath(__file__))
+model_path = os.path.join(root_folder, '..', 'Models', 'sql_injection_model.pkl')
+vectorizer_path = os.path.join(root_folder, '..', 'Models', 'vectorizer.pkl')
 
 # Load the model and the fitted vectorizer
 try:
@@ -27,8 +27,8 @@ try:
     vectorizer = joblib.load(vectorizer_path)
 except FileNotFoundError:
     # If the above fails, it might be because the Models folder is inside App
-    model_path = os.path.join(project_root, 'Models', 'sql_injection_model.pkl')
-    vectorizer_path = os.path.join(project_root, 'Models', 'vectorizer.pkl')
+    model_path = os.path.join(root_folder, 'Models', 'sql_injection_model.pkl')
+    vectorizer_path = os.path.join(root_folder, 'Models', 'vectorizer.pkl')
     model = joblib.load(model_path)
     vectorizer = joblib.load(vectorizer_path)
 
